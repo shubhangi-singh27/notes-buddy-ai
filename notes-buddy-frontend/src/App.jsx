@@ -5,6 +5,7 @@ import LoginPage from "./pages/LoginPage";
 import Dashboard from "./pages/Dashboard";
 import Ask from "./pages/Ask";
 import DocumentDetail from "./pages/DocumentDetail";
+import DebugPage from "./pages/DebugQuery";
 import Layout from "./components/Layout";
 
 function App(){
@@ -12,7 +13,16 @@ function App(){
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/ask" element={<Ask />} />
+          <Route 
+            path = "/ask" 
+            element = {
+              <ProtectedRoute>
+                <Layout>
+                  <Ask />
+                </Layout>
+              </ProtectedRoute>
+            } 
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route 
             path = "/"
@@ -30,6 +40,16 @@ function App(){
               <ProtectedRoute>
                 <Layout>
                   <DocumentDetail />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path = "/debug"
+            element = {
+              <ProtectedRoute>
+                <Layout>
+                  <DebugPage />
                 </Layout>
               </ProtectedRoute>
             }

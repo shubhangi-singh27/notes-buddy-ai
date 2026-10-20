@@ -38,7 +38,7 @@ class DocumentListSerializer(serializers.ModelSerializer):
 
     def get_num_chunk(self, obj):
         from documents.models import DocumentChunk
-        return DocumentChunk.objects.filter(document=obj).count()
+        return DocumentChunk.objects.filter(document=obj, chunk_version=obj.current_chunk_version).count()
 
     def get_size_kb(self, obj):
         try:

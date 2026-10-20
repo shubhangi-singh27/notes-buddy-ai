@@ -40,7 +40,7 @@ class AnswerView(APIView):
         question = request.data.get("question")
         document_id = request.data.get("document_id")
 
-        rewritten_question = rewrite_query(question)
+        rewritten_question, answer_question = rewrite_query(question)
 
         if not question:
             return Response({"error": "Missing question"}, status=400)
@@ -93,7 +93,10 @@ class AnswerView(APIView):
 
         compressed_chunks, _, _ = compress_context(chunks, rewritten_question, query_vector)
 
-        result = generate_answer(compressed_chunks, rewritten_question)
+        compressed_context = llm_compress_context(compressed_chunks, answer_question)
+
+        # result = generate_answer(compressed_chunks, rewritten_question)
+        result = generate_answer_from_context(compressed_context["output_text"], answer_question, compressed_chunks)
 
         return Response({
             "question": question,

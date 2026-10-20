@@ -30,7 +30,7 @@ class DocumentUploadView(APIView):
             doc = serializer.save()
 
             request_id = get_request_id()
-            process_document.delay(doc.id)
+            process_document.delay(doc.id, request_id)
 
             return Response(
                 {

@@ -2,9 +2,9 @@ import re
 import tiktoken
 from typing import List
 
-MAX_CHUNK_TOKENS = 900
-MIN_CHUNK_TOKENS = 300
-OVERLAP_RATIO = 0.15
+MAX_CHUNK_TOKENS = 250
+MIN_CHUNK_TOKENS = 120
+OVERLAP_RATIO = 0.2
 MODEL_NAME = "text-embedding-3-small"
 
 encoding = tiktoken.encoding_for_model(MODEL_NAME)

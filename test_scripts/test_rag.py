@@ -22,31 +22,32 @@ from search.services.search_engine import (
     embed_query,
     search_similar_chunks,
     rerank_chunks,
-    generate_answer
+    generate_answer,
+    generate_answer_from_context
 )
 from search.services.query_rewrite import rewrite_query
-from search.services.context_compression import compress_context
+from search.services.context_compression import compress_context, llm_compress_context
 
-RUN_ID = "run_reranked"
-SYSTEM_VERSION = "baseline_v2"
+RUN_ID = "run_compressed_retrieved_rewrite_query"
+SYSTEM_VERSION = "v3"
 
 TEST_QUERIES = [
-    "tcp",
-    "democracy",
-    "deadlock",
-    "India",
+    # "tcp",
+    # "democracy",
+    # "deadlock",
+    # "India",
     "elections",
     "different types of operating systems",
     "media in democracy",
-    "freedom on speech",
+    # "freedom of speech",
     "religion",
     "VM",
-    "Cloud deployment"
+    # "Cloud deployment"
 ]
 
 TOP_K = 10
 
-RESULTS_DIR = os.path.join(ROOT, "results_v2")
+RESULTS_DIR = os.path.join(ROOT, "results_v3")
 
 def format_chunks(chunks):
     if not chunks:
@@ -57,13 +58,16 @@ def format_chunks(chunks):
     for c in chunks:
         preview = c["text"][:150].replace("\n", " ")
         formatted.append(
-            f"[{c['document_name']} | {c['chunk_index']} | {round(c['similarity'], 3)} | {preview}"
+            f"[{c['document_name']} | {c['chunk_index']} | {round(c.get("scores", {}).get('vector_score'), 3)} | {preview}"
         )
 
     return " || ".join(formatted)
 
 def compute_score_stats(chunks, key):
-    vals = [float(c.get(key, 0.0)) for c in chunks]
+    if not chunks:
+        return 0.0, 0.0
+
+    vals = [float(c.get("scores", {}).get(key, 0.0)) for c in chunks]
 
     if not vals:
         return 0.0, 0.0
@@ -92,7 +96,7 @@ def compute_similarity_metrics(chunks):
 def run_query(user, question):
     start_time = time.time()
 
-    rewritten_question = question # rewrite_query(question)
+    rewritten_question, answer_question = rewrite_query(question)
 
     query_vector = embed_query(rewritten_question)
 
@@ -109,20 +113,26 @@ def run_query(user, question):
     compressed = None
     total_tokens_before = None
     total_tokens_after = None
-    reranked = rerank_chunks(rewritten_question, retrieved)
+    # reranked = rerank_chunks(rewritten_question, retrieved)
 
-    # compressed, total_tokens_before, total_tokens_after = compress_context(retrieved, rewritten_question, query_vector)
+    compressed, total_tokens_before, total_tokens_after = compress_context(retrieved, rewritten_question, query_vector)
+    compressed_text = llm_compress_context(compressed, rewritten_question)
+
+    print(f"Rewritten question: {rewritten_question}\nCompressed chunks: {compressed}")
+    # print(f"Rewritten question: {rewritten_question}\nContext: {compressed_text}")
     # compressed, total_tokens_before, total_tokens_after = compress_context(reranked, rewritten_question, query_vector)
     
-    # result = generate_answer(retrieved, rewritten_question)
-    result = generate_answer(reranked, rewritten_question)
-    # result = generate_answer(compressed, rewritten_question)
+    # result = generate_answer(retrieved, answer_question)
+    # result = generate_answer(reranked, answer_question)
+    # result = generate_answer(compressed, answer_question)
+    result = generate_answer_from_context(compressed_text["output_text"], answer_question, compressed)
 
     latency = round(time.time() - start_time, 2)
 
     return {
         "question": question,
         "rewritten_question": rewritten_question,
+        "answer_question": answer_question,
         "retrieved": retrieved,
         "answer": result["answer"],
         "sources": result["sources"],
@@ -145,6 +155,7 @@ def write_to_excel(user, rows):
 
         "question",
         "rewritten_question",
+        "answer_question",
         
         "retrieved_chunks",
         "reranked_chunks",
@@ -208,9 +219,9 @@ def main():
         reranked = result["reranked"]
         compressed = result["compressed"] if result["compressed"] else None
 
-        vector_score_avg, vector_score_top = compute_score_stats(reranked, "vector_score")
-        fts_score_avg, fts_score_top = compute_score_stats(reranked, "fts_score")
-        rrf_rank_avg, rrf_rank_top = compute_score_stats(reranked, "similarity")
+        vector_score_avg, vector_score_top = compute_score_stats(compressed, "vector_score")
+        fts_score_avg, fts_score_top = compute_score_stats(compressed, "fts_score")
+        rrf_rank_avg, rrf_rank_top = compute_score_stats(compressed, "rrf_score")
 
         row = [
             RUN_ID,
@@ -219,6 +230,7 @@ def main():
 
             result["question"],
             result["rewritten_question"],
+            result["answer_question"],
 
             format_chunks(retrieved),
             format_chunks(reranked) if reranked else None,
