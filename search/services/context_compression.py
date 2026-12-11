@@ -26,7 +26,8 @@ MIN_WINDOWS_RATIO = 0.2
 OVERLAP_TOLERANCE = 1
 WINDOW_SIZE = 3
 
-OPEN_AI_MODEL = "gpt-4o-mini"
+OPEN_AI_MODEL = "gpt-6-luna"
+ENCODING_MODEL = "o200k_base"
 
 openai_api_key = os.getenv("OPENAI_API_KEY") or getattr(settings, "OPENAI_API_KEY", None)
 
@@ -40,7 +41,7 @@ STOPWORDS = {
     "why", "who"
 }
 
-encoding = tiktoken.encoding_for_model(OPEN_AI_MODEL)
+encoding = tiktoken.get_encoding(ENCODING_MODEL)
 
 
 def clamp(value, min_value, max_value):

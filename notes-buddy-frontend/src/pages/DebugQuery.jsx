@@ -3,6 +3,8 @@ import { runDebugQuery } from "../api/debug";
 import QueryInput from "../components/debug/QueryInput";
 import ConfigurationPanel from "../components/debug/ConfigurationPanel";
 import AnswerPanel from "../components/debug/AnswerPanel";
+import QueryPanel from "../components/debug/QueryPanel";
+import RetrievalPanel from "../components/debug/RetrievalPanel";
 
 export default function DebugPage() {
     const[question, setQuestion] = useState("");
@@ -56,6 +58,12 @@ export default function DebugPage() {
             <ConfigurationPanel
                 config={config}
                 onConfigChange={setConfig}
+            />
+            <QueryPanel 
+                query={result?.query} 
+            />
+            <RetrievalPanel 
+                retrieval={result?.retrieval} 
             />
             <AnswerPanel 
                 answerResult={result?.answer} 

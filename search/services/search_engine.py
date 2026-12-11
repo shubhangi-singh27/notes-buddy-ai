@@ -246,9 +246,9 @@ Chunks:
 
     try:
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-6-luna",
             messages=[{"role": "user", "content": prompt}],
-            temperature=0
+            # temperature=0
         )
 
         content = response.choices[0].message.content
@@ -325,7 +325,7 @@ def build_prompt(chunks, question):
 
     try:
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-6-luna",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
@@ -383,13 +383,13 @@ def generate_answer(*, question, context, chunks):
     try:
         start = time.perf_counter()
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-6-luna",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
             ],
-            max_tokens=300,
-            temperature=0.5
+            max_completion_tokens=300,
+            # temperature=0.5
         )
         end = time.perf_counter()
         msg = response.choices[0].message
@@ -426,7 +426,7 @@ def generate_answer(*, question, context, chunks):
                 "user": user_prompt
             },
             "meta": {
-                "model": "gpt-4o-mini",
+                "model": "gpt-6-luna",
                 "latency_ms": int((end-start) * 1000)
             }
         }

@@ -64,7 +64,7 @@ def generate_summary_task(document_id, request_id=None):
 
     try:
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-6-luna",
             messages=[
                 {
                     "role": "system",
@@ -83,8 +83,8 @@ def generate_summary_task(document_id, request_id=None):
                     """
                 }
             ],
-            max_tokens=600,
-            temperature=0.4,
+            max_completion_tokens=600,
+            # temperature=0.4,
         )
         msg = response.choices[0].message
 

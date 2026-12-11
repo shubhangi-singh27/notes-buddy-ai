@@ -78,7 +78,7 @@ class DocumentChunk(models.Model):
 
     @property
     def has_embedding(self):
-        return bool(self.embedding)
+        return self.embedding is not None
 
 class SummaryHistory(models.Model):
     document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="summary_history")

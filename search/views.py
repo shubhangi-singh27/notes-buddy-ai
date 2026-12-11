@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from .services.search_engine import embed_query, search_similar_chunks, generate_answer, rerank_chunks
-from .services.context_compression import compress_context
+from .services.context_compression import compress_context, llm_compress_context
 from .services.query_rewrite import rewrite_query
 import logging
 
@@ -57,7 +57,7 @@ class AnswerView(APIView):
                 fts_limit=20,
                 document_id=document_id,   # NEW
             )
-            reranked_chunks = rerank_chunks(rewritten_question, retrieved_chunks)
+            reranked_chunks = rerank_chunks(rewritten_question, retrieved_chunks["chunks"])
         else:
             retrieved_chunks = search_similar_chunks(
                 user=request.user,
@@ -96,7 +96,10 @@ class AnswerView(APIView):
         compressed_context = llm_compress_context(compressed_chunks, answer_question)
 
         # result = generate_answer(compressed_chunks, rewritten_question)
-        result = generate_answer_from_context(compressed_context["output_text"], answer_question, compressed_chunks)
+        result = generate_answer(
+            question=answer_question,
+            context=compressed_context["output_text"], 
+            chunks=compressed_chunks)
 
         return Response({
             "question": question,

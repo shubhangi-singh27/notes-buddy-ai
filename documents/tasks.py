@@ -148,10 +148,9 @@ def process_document(self, document_id, request_id=None):
         logger.error(f"Document with id {document_id} does not exist")
         return
 
-    file_path = doc.file.path
-    logger.info(f"Extracting text from: {file_path}")
-
     try:
+        file_path = doc.file.path
+        logger.info(f"[process_document] Extracting text from: {file_path}")
         # Extract text from the document
         text = extract_text(file_path)
         # logger.info(f"Text extracted: {text[:2000]}")
@@ -166,7 +165,51 @@ def process_document(self, document_id, request_id=None):
 
         # Delete existing chunks for this document
         # DocumentChunk.objects.filter(document=doc).delete()
+
+        process_extracted_document(
+            doc=doc,
+            text=text,
+            request_id=request_id,
+        )
+
+    except SoftTimeLimitExceeded:
+        logger.warning(f"Soft time limit exceeded for document {document_id}")
+        try:
+            rollback_incomplete_chunk_processing(document_id)
+        except Document.DoesNotExist:
+            pass
+
+        doc.refresh_from_db()
+        if doc.status not in ("ready", "extracted"):
+            doc.status = "processing_delayed"
+            doc.save(update_fields=["status"])
+            logger.error(f"Document {document_id} marked as delayed")
+        else:
+            logger.info(f"Document {document_id} rolled back to previous version")
         
+        raise
+    
+    except Exception as e:
+        logger.exception(f"Error processing document {doc.original_file_name}: {e}")
+        try:
+            rollback_incomplete_chunk_processing(document_id)
+        except Document.DoesNotExist:
+            pass
+
+        doc.refresh_from_db()
+        if doc.status not in ("ready", "extracted"):
+            doc.status = "error"
+            doc.save(update_fields=["status"])
+            logger.error(f"Document {document_id} marked as error")
+        else:
+            logger.info(f"Document {document_id} rolled back to previous version")
+
+        return {"status": "failed", "document_id": doc.id}
+
+
+def process_extracted_document(doc, text, request_id=None):
+    try:
+        document_id = doc.id
         # Get current chunk version and increment it and set status to processing_chunks
         updated = Document.objects.filter(id=document_id).update(
             current_chunk_version=F("current_chunk_version") + 1,
@@ -238,6 +281,7 @@ def process_document(self, document_id, request_id=None):
             logger.info(f"Document {document_id} rolled back to previous version")
 
         return {"status": "failed", "document_id": doc.id}
+
 
 
 def _process_chunk_batch_locked(document_id, chunks_batch, start_index, chunk_version, request_id):
@@ -438,3 +482,23 @@ def mark_document_ready(document_id, request_id=None):
     logger.info(f"[mark_document_ready] Document {document_id} marked as ready")
 
     generate_summary_task.delay(document_id, request_id)"""
+
+
+@shared_task(bind=True)
+def resume_document_processing(self, document_id, request_id=None):
+    if request_id:
+        from notes_buddy.core.middleware import _request_id
+        _request_id.value = request_id
+
+    doc = Document.objects.get(id=document_id)
+
+    if not doc.extracted_text:
+        raise ValueError(
+            f"No extracted text available for document {document_id}"
+        )
+
+    process_extracted_document(
+        doc=doc,
+        text=doc.extracted_text,
+        request_id=request_id,
+    )

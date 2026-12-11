@@ -107,9 +107,9 @@ Output:
 
     try:
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
-            temperature=0,
-            max_tokens=150,
+            model="gpt-6-luna",
+            # temperature=0,
+            max_completion_tokens=150,
             messages=[
                 {
                     "role": "system",

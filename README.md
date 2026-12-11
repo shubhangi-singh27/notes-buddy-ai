@@ -47,7 +47,7 @@ Note:
 ### 🔹 RAG-based Answer Generation
 - Query is embedded
 - Top chunks retrieved (hybrid search)
-- Context passed to `gpt-4o-mini`
+- Context passed to `gpt-6-luna`
 - Returns:
   - Final answer
   - Source references
@@ -125,6 +125,8 @@ cp .env.example .env
 
 docker compose build # First time only
 
+docker compose run --rm web python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+
 docker compose run web python manage.py migrate # First time only
 
 docker compose up
@@ -136,6 +138,8 @@ docker compose up
 ```bash
 
 uv sync
+
+uv run python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 
 uv run python manage.py migrate
 
@@ -235,7 +239,7 @@ The system is currently:
 
 ### 🔹 RAG-based Answer Generation
 
-- Uses `gpt-4o-mini`
+- Uses `gpt-6-luna`
 - Takes compressed + reranked context
 - Returns:
   - Final answer
