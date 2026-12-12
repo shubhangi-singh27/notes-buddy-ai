@@ -243,6 +243,8 @@ def compress_context(
         else:
             compressed_text = " ".join(w[1] for w in selected_windows)
 
+        selected_token_count = count_tokens(compressed_text)
+
         # build a copy of chunks with compressed text and meta data
         compressed_chunk = copy.deepcopy(chunk)
         compressed_chunk["compressed_text"] = compressed_text

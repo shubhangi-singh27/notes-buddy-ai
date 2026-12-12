@@ -5,6 +5,8 @@ import ConfigurationPanel from "../components/debug/ConfigurationPanel";
 import AnswerPanel from "../components/debug/AnswerPanel";
 import QueryPanel from "../components/debug/QueryPanel";
 import RetrievalPanel from "../components/debug/RetrievalPanel";
+import RerankPanel from "../components/debug/RerankPanel";
+import CompressionPanel from "../components/debug/CompressionPanel";
 
 export default function DebugPage() {
     const[question, setQuestion] = useState("");
@@ -64,6 +66,14 @@ export default function DebugPage() {
             />
             <RetrievalPanel 
                 retrieval={result?.retrieval} 
+            />
+            <RerankPanel 
+                chunks={result?.rerank}
+                enabled={config.rerank}
+            />
+            <CompressionPanel
+                compression={result?.compression}
+                enabled={config.compression}
             />
             <AnswerPanel 
                 answerResult={result?.answer} 

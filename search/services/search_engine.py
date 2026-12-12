@@ -207,8 +207,6 @@ def rerank_chunks(question, chunks, keep_top=8):
     if not chunks:
         return []
 
-    chunks = chunks[:keep_top]
-
     for idx, chunk in enumerate(chunks):
         chunk.setdefault("meta", {})
         chunk.setdefault("scores", {})

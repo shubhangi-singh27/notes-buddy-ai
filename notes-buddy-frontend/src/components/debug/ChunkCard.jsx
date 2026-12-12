@@ -1,4 +1,4 @@
-function ChunkCard({chunk, textField = "text"}) {
+function ChunkCard({chunk, textField = "text", showOriginalText=false}) {
     if (!chunk) return null;
     const scores = chunk.scores || {};
     const meta = chunk.meta || {};
@@ -43,6 +43,19 @@ function ChunkCard({chunk, textField = "text"}) {
                             Rerank Rank: {meta.rerank_index}
                         </span>
                     )}
+                </div>
+            )}
+
+            {/* Original text */}
+            {showOriginalText && (
+                <div>
+                    <p className="text-xs font-medium text-gray-500 mb-1">
+                        Original Text
+                    </p>
+
+                    <div className="text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
+                        {chunk.text || "No original text available"}
+                    </div>
                 </div>
             )}
 
