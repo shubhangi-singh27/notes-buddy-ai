@@ -9,11 +9,11 @@ logger = logging.getLogger("search")
 openai_api_key = os.getenv("OPENAI_API_KEY") or getattr(settings, "OPENAI_API_KEY", None)
 client = OpenAI(api_key=openai_api_key)
 
-def rewrite_query(question: str) -> str:
+def rewrite_query(question: str) -> tuple[str, str]:
     question = question.strip()
 
     if len(question.split()) >= 8:
-        return question
+        return question, question
 
     rewrite_prompt = """
 You are rewriting a user query for a knowledge retrieval system.
@@ -128,7 +128,7 @@ Output:
 
         # logger.info(f"[rewrite_query] {content}")
         
-        return (parsed["retrieval_query"], parsed["answer_query"])
+        return parsed["retrieval_query"], parsed["answer_query"]
 
     except Exception as e:
         logger.error(f"Failed to rewrite question: {e}")

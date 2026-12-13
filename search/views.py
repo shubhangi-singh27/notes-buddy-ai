@@ -38,12 +38,12 @@ class AnswerView(APIView):
 
     def post(self, request):
         question = request.data.get("question")
+        if not question:
+            return Response({"error": "Missing question"}, status=400)
+
         document_id = request.data.get("document_id")
 
         rewritten_question, answer_question = rewrite_query(question)
-
-        if not question:
-            return Response({"error": "Missing question"}, status=400)
 
         query_vector = embed_query(rewritten_question)
 
@@ -67,7 +67,7 @@ class AnswerView(APIView):
                 vector_limit=20,
                 fts_limit=20
             )
-            reranked_chunks = rerank_chunks(rewritten_question, retrieved_chunks)
+            reranked_chunks = rerank_chunks(rewritten_question, retrieved_chunks["chunks"])
 
         # Diversify chunks to avoid using the same document too many times
         diversified = []

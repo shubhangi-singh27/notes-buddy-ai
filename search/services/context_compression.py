@@ -420,7 +420,12 @@ A concise, factual context that directly helps answer the question.
         ]
     )
 
-    compressed_output = response.choices[0].message.content.strip()
+    content = response.choices[0].message.content
+
+    if not content or not content.strip():
+        raise ValueError("LLM compression returned empty content")
+
+    compressed_output = content.strip()
 
     end = time.perf_counter()
     logger.info(f"[llm_compression] time taken: {end - start} seconds")

@@ -31,12 +31,12 @@ def embed_query(query: str):
         )
         vector = response.data[0].embedding
 
-        logger.info(f"Embedded query: {query}")
+        logger.info(f"Query embedding generated successfully")
 
         return vector
     except Exception as e:
         logger.exception(f"[embed_query] Failed to embed query: {e}")
-        raise RuntimeError(f"Failed to embed query: {e}")
+        raise 
 
 def search_similar_chunks(
     user, 
@@ -137,8 +137,6 @@ def search_similar_chunks(
     fts_results.sort(key = lambda x: x["fts_score"], reverse=True)
 
 ################## Normalize + Merge Results ##################
-    if not vector_results:
-        return []
 
     RRF_K = 60
 
@@ -372,13 +370,16 @@ def generate_answer(*, question, context, chunks):
     if not chunks:
         return {
             "answer": "I couldn't find this information in your uploaded notes.",
-            "sources": []
+            "sources": [],
+            "success": True,
+            "error": None
         }
 
-    system_prompt, user_prompt = build_prompt(context, question)
-
-    logger.info("Calling OpenAI API to generate answer...")
     try:
+        system_prompt, user_prompt = build_prompt(context, question)
+
+        logger.info("[generate_answer] Calling OpenAI API to generate answer...")
+
         start = time.perf_counter()
         response = client.chat.completions.create(
             model="gpt-6-luna",
@@ -386,24 +387,40 @@ def generate_answer(*, question, context, chunks):
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
             ],
-            max_completion_tokens=300,
+            max_completion_tokens=3000,
             # temperature=0.5
         )
         end = time.perf_counter()
-        msg = response.choices[0].message
         
-        if isinstance(msg.content, str):
-            answer = msg.content
-        else:
+        choice = response.choices[0]
+        logger.info(
+            "[generate_answer] finish_reason=%s content_length=%s",
+            choice.finish_reason,
+            len(choice.message.content or ""),
+        )
+
+        msg = choice.message
+        content = msg.content
+        
+        if isinstance(content, str):
+            answer = content
+        elif content:
             answer = "".join(
                 block.text 
                 for block in msg.content 
                 if hasattr(block, "text")
             )
+        else:
+            answer = ""
 
-        unique_sources = {}
-        for c in chunks:
-            unique_sources[c["document_name"]] = True
+        if not answer.strip():
+            raise ValueError("Model returned an empty answer")
+
+        logger.info(
+            "[generate_answer] finish_reason=%s content_length=%s",
+            choice.finish_reason,
+            len(answer),
+        )
 
         sources = [
             {
@@ -419,6 +436,8 @@ def generate_answer(*, question, context, chunks):
         return {
             "answer": answer.strip(),
             "sources": sources,
+            "success": True,
+            "error": None,
             "prompt": {
                 "system": system_prompt,
                 "user": user_prompt
@@ -433,5 +452,10 @@ def generate_answer(*, question, context, chunks):
         logger.exception(f"[generate_answer] Failed to generate answer: {e}")
         return {
             "answer": "I couldn't generate an answer due to a technical issue.",
-            "sources": []
+            "sources": [],
+            "success": False,
+            "error": {
+                "type": type(e).__name__,
+                "message": str(e)
+            }
         }

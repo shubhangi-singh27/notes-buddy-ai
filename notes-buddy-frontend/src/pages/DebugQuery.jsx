@@ -7,6 +7,7 @@ import QueryPanel from "../components/debug/QueryPanel";
 import RetrievalPanel from "../components/debug/RetrievalPanel";
 import RerankPanel from "../components/debug/RerankPanel";
 import CompressionPanel from "../components/debug/CompressionPanel";
+import LLMCompressionPanel from "../components/debug/LLMCompressionPanel";
 
 export default function DebugPage() {
     const[question, setQuestion] = useState("");
@@ -33,13 +34,19 @@ export default function DebugPage() {
 
         try {
             setLoading(true);
+            setError(null);
+            setResult(null);
             const response = await runDebugQuery(question, config);
             console.log(response);
             setResult(response)
-            setError(null);
         } catch(error) {
             console.error("Debug query failed:", error);
-            setError(error.message);
+            setError(
+                error.response?.data?.error ||
+                error.response?.data?.detail ||
+                error.message ||
+                "Debug query failed."
+            );
         } finally {
             setLoading(false);
         }
@@ -50,7 +57,11 @@ export default function DebugPage() {
             <h1 className="text-3xl font-bold mb-6">
                 Debug Pipeline
             </h1>
-
+            {error && (
+                <div className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-red-700 font-semibold">
+                    {error}
+                </div>
+            )}
             <QueryInput
                 question={question}
                 onQuestionChange={setQuestion}
@@ -74,6 +85,9 @@ export default function DebugPage() {
             <CompressionPanel
                 compression={result?.compression}
                 enabled={config.compression}
+            />
+            <LLMCompressionPanel
+                llmCompression={result?.llm_compression}
             />
             <AnswerPanel 
                 answerResult={result?.answer} 
